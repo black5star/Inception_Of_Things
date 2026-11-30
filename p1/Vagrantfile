@@ -1,30 +1,26 @@
+ENV['VAGRANT_DEFAULT_PROVIDER'] = 'virtualbox'
 
-Vagrant.configure(2) do |config|
-    [...]
-    config.vm.box = "bento/debian-13"
-    config.vm.box_url = REDACTED
-    config.vm.define "loginS" do |control|
-            control.vm.hostname = "loginS"
-            control.vm.network REDACTED, ip: "192.168.56.110"
-            control.vm.provider REDACTED do |v|
-                v.customize ["modifyvm", :id, "--name", "loginS"]
-                [...]
-        end
-        control.vm.provision "shell", inline: <<-SHELL
-            [...]
-        SHELL
-            control.vm.provision "shell", path: REDACTED
+Vagrant.configure("2") do |config|
+  config.vm.box = "centos/stream9"
+  config.vm.box_url = "https://cloud.centos.org/centos/9-stream/x86_64/images/CentOS-Stream-Vagrant-VirtualBox-9-20261118.0.x86_64.vagrant-virtualbox.box"
+
+  config.vm.define "hboustajS" do |master|
+    master.vm.hostname = "hboustajS"
+    master.vm.network "private_network", ip: "192.168.56.110"
+    master.vm.provider "virtualbox" do |vb|
+      vb.customize ["modifyvm", :id, "--name", "hboustajS"]
+      vb.memory = 1024
+      vb.cpus = 1
     end
-    config.vm.define "loginSW" do |control|
-        control.vm.hostname = "loginSW"
-        control.vm.network REDACTED, ip: "192.168.56.111"
-        control.vm.provider REDACTED do |v|
-            v.customize ["modifyvm", :id, "--name", "loginSW"]
-            [...]
-        end
-        control.vm.provision "shell", inline: <<-SHELL
-            [..]
-        SHELL
-        control.vm.provision "shell", path: REDACTED
+  end
+
+  config.vm.define "hboustajSW" do |worker|
+    worker.vm.hostname = "hboustajSW"
+    worker.vm.network "private_network", ip: "192.168.56.111"
+    worker.vm.provider "virtualbox" do |vb|
+      vb.customize ["modifyvm", :id, "--name", "hboustajSW"]
+      vb.memory = 1024
+      vb.cpus = 1
     end
+  end
 end
