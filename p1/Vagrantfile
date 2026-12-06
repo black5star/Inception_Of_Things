@@ -1,23 +1,14 @@
-
-ENV['VAGRANT_DEFAULT_PROVIDER'] = 'virtualbox'
-
 Vagrant.configure("2") do |config|
-  config.vm.box = "centos/stream9"
-  config.vm.box_url = "https://cloud.centos.org/centos/9-stream/x86_64/images/CentOS-Stream-Vagrant-VirtualBox-9-20261118.0.x86_64.vagrant-virtualbox.box"
+  config.vm.box = "ubuntu-jammy-22.04"
+  config.vm.box_url = "https://cloud-images.ubuntu.com/jammy/current/jammy-server-cloudimg-amd64-vagrant.box"
 
-  pub_key_path = File.exist?(File.expand_path("~/.ssh/id_rsa.pub")) ? "~/.ssh/id_rsa.pub" : "~/.ssh/id_ed25519.pub"
-  host_pub_key = File.read(File.expand_path(pub_key_path)).strip
 
-  config.vm.provision "shell", inline: <<-SHELL
-    mkdir -p /home/vagrant/.ssh
-    grep -qF "#{host_pub_key}" /home/vagrant/.ssh/authorized_keys || \
-      echo "#{host_pub_key}" >> /home/vagrant/.ssh/authorized_keys
-    chown -R vagrant:vagrant /home/vagrant/.ssh
-    chmod 700 /home/vagrant/.ssh
-    chmod 600 /home/vagrant/.ssh/authorized_keys
-    systemctl disable --now firewalld || true
-  SHELL
+  pub_key_file = ["~/.ssh/id_ed25519.pub", "~/.ssh/id_rsa.pub"]
+    .map { |p| File.expand_path(p) }
+    .find { |p| File.exist?(p) }
+  host_pub_key = pub_key_file ? File.read(pub_key_file).strip : ""
 
+  config.vm.provision "shell", path: "confs/config.sh"
 
   config.vm.define "hboustajS" do |master|
     master.vm.hostname = "hboustajS"
@@ -28,8 +19,9 @@ Vagrant.configure("2") do |config|
       vb.cpus = 1
     end
     master.vm.provision "shell", inline: <<-SHELL
-      curl -sfL https://get.k3s.io | INSTALL_K3S_EXEC="server --node-ip=192.168.56.110 --flannel-iface=eth1 --write-kubeconfig-mode=644" sh -
-      while [ ! -f /var/lib/rancher/k3s/server/node-token ]; do sleep 2; done
+      IFACE=$(ip -o -4 addr show | awk '/192\.168\.56\.110/ {print $2}')
+      curl -sfL https://get.k3s.io | INSTALL_K3S_EXEC="server --node-ip=192.168.56.110 --flannel-iface=${IFACE} --disable=traefik,servicelb,metrics-server --write-kubeconfig-mode=644" sh -
+      while [ ! -s /var/lib/rancher/k3s/server/node-token ]; do sleep 2; done
       cp /var/lib/rancher/k3s/server/node-token /vagrant/node-token
     SHELL
   end
@@ -43,8 +35,11 @@ Vagrant.configure("2") do |config|
       vb.cpus = 1
     end
     worker.vm.provision "shell", inline: <<-SHELL
-      TOKEN=$(cat /vagrant/node-token)
-      curl -sfL https://get.k3s.io | INSTALL_K3S_EXEC="agent --server=https://192.168.56.110:6443 --token=${TOKEN} --node-ip=192.168.56.111 --flannel-iface=eth1" sh -
+      while [ ! -s /vagrant/node-token ]; do sleep 2; done
+      IFACE=$(ip -o -4 addr show | awk '/192\.168\.56\.111/ {print $2}')
+      export K3S_URL="https://192.168.56.110:6443"
+      export K3S_TOKEN=$(cat /vagrant/node-token)
+      curl -sfL https://get.k3s.io | INSTALL_K3S_EXEC="agent --node-ip=192.168.56.111 --flannel-iface=${IFACE}" sh -
     SHELL
   end
 end
