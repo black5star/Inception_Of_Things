@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app1-html
+data:
+  index.html: |
+    <!DOCTYPE html>
+    <html>
+    <body style="font-family: sans-serif; text-align: center; margin-top: 50px;">
+      <h1>App 1</h1>
+      <p>Served via Host: app1.com</p>
+    </body>
+    </html>
+  

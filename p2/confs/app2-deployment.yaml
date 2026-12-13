@@ -12,13 +12,6 @@ spec:
       labels:
         app: app2
     spec:
-      initContainers:
-      - name: generate-html
-        image: busybox
-        command: ['sh', '-c', 'echo "<h1>App 2</h1><p>Pod: $HOSTNAME</p>" > /html/index.html']
-        volumeMounts:
-        - name: html
-          mountPath: /html
       containers:
       - name: nginx
         image: nginx:alpine
@@ -29,16 +22,5 @@ spec:
           mountPath: /usr/share/nginx/html
       volumes:
       - name: html
-        emptyDir: {}
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: app2-service
-spec:
-  selector:
-    app: app2
-  ports:
-  - port: 80
-    targetPort: 80
-
+        configMap:
+          name: app2-html
