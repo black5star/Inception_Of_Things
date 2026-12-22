@@ -8,6 +8,6 @@ data:
     <html>
     <body style="font-family: sans-serif; text-align: center; margin-top: 50px;">
       <h1>App 2</h1>
-      <p>Served via Host: app2.com (3 Replicas)</p>
+      <p>Welcome to app 2 with 3 replicas</p>
     </body>
     </html>
